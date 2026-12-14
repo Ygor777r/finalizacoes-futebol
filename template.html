@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Finalizações por time</title>
-<meta name="claude:search" content="Tabela de estatísticas de futebol com médias por jogo de finalizações e chutes a gol de cada time, feitos e sofridos, separadas por jogos em casa e fora. Cobre o Brasileirão e as principais ligas europeias, com seletor de liga, ordenação por coluna, busca e um comparador de confronto entre mandante e visitante.">
+<meta name="claude:search" content="Tabela de estatísticas de futebol com médias por jogo de finalizações, chutes a gol e escanteios de cada time, feitos e sofridos, separadas por jogos em casa e fora. Cobre o Brasileirão e as principais ligas europeias, com seletor de liga, ordenação por coluna, busca e um comparador de confronto entre mandante e visitante.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ header p{margin:0;max-width:62ch;color:#d4ece0}
 .tabs button{flex:none;font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:var(--chalk);cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--chalk);color:var(--pitch);border-color:var(--chalk)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--pitch2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:1px;background:var(--pitch2)}
 .kpi{background:var(--pitch);color:var(--chalk);padding:14px 20px}
 .kpi .big{font-size:40px;font-weight:700;line-height:1}
 .kpi small{display:block;color:#bfe0cf;font-size:13px}
@@ -97,7 +97,7 @@ footer a{color:#fff}
 <svg class="field" viewBox="0 0 520 340" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><rect x="10" y="10" width="500" height="320"/><line x1="260" y1="10" x2="260" y2="330"/><circle cx="260" cy="170" r="52"/><rect x="410" y="85" width="100" height="170"/><rect x="470" y="130" width="40" height="80"/><path d="M410 135a40 40 0 0 0 0 70"/><rect x="10" y="85" width="100" height="170"/><rect x="10" y="130" width="40" height="80"/></svg>
 <div class="wrap">
 <h1 id="ttl">Finalizações por time</h1>
-<p id="sub">Médias por jogo de finalizações e chutes a gol, feitos e sofridos, em casa e fora.</p>
+<p id="sub">Médias por jogo de finalizações, chutes a gol e escanteios, feitos e sofridos, em casa e fora.</p>
 <nav class="tabs" id="tabs" aria-label="Campeonato"></nav>
 </div>
 <div class="kpis" id="kpis"></div>
@@ -130,8 +130,8 @@ const L=D.ligas, keys=Object.keys(L);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=x=>isFinite(x)?x.toFixed(1).replace('.',','):'–';
 const COLS=[
- {k:'fin',n:'Finalizações',g:'f'},{k:'chg',n:'Chutes a gol',g:'f'},{k:'gols',n:'Gols',g:'f'},
- {k:'fin_s',n:'Finalizações',g:'s'},{k:'chg_s',n:'Chutes a gol',g:'s'},{k:'gols_s',n:'Gols',g:'s'}];
+ {k:'fin',n:'Finalizações',g:'f'},{k:'chg',n:'Chutes a gol',g:'f'},{k:'esc',n:'Escanteios',g:'f'},{k:'gols',n:'Gols',g:'f'},
+ {k:'fin_s',n:'Finalizações',g:'s'},{k:'chg_s',n:'Chutes a gol',g:'s'},{k:'esc_s',n:'Escanteios',g:'s'},{k:'gols_s',n:'Gols',g:'s'}];
 let st={lg:'brasileirao',v:'casa',sort:'fin',dir:-1,q:''};
 try{const s=JSON.parse(localStorage.getItem('fin-st')||'{}');Object.assign(st,s);st.q=''}catch(e){}
 if(location.hash&&L[location.hash.slice(1)])st.lg=location.hash.slice(1);
@@ -165,7 +165,8 @@ function kpis(){
   [f1(c.fin),'Finalizações do mandante',`visitante: <b>${f1(f.fin)}</b>`],
   [f1(c.chg),'Chutes a gol do mandante',`visitante: <b>${f1(f.chg)}</b>`],
   [Math.round(100*c.chg/c.fin)+'%','Finalizações no alvo (mandante)',`visitante: <b>${Math.round(100*f.chg/f.fin)}%</b>`],
-  [f1(c.fin+f.fin),'Finalizações por jogo (total)',`chutes a gol: <b>${f1(c.chg+f.chg)}</b>`]];
+  [f1(c.esc),'Escanteios do mandante',`visitante: <b>${f1(f.esc)}</b>`],
+  [f1(c.fin+f.fin),'Finalizações por jogo (total)',`chutes a gol: <b>${f1(c.chg+f.chg)}</b> · escanteios: <b>${f1(c.esc+f.esc)}</b>`]];
  document.getElementById('kpis').innerHTML=k.map(([a,b,d])=>`<div class="kpi"><div class="big">${a}</div><small>${b}</small><small>${d}</small></div>`).join('');
 }
 function table(){
@@ -177,8 +178,8 @@ function table(){
  if(q)rs=rs.filter(r=>r.n.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').includes(q));
  const sa=c=>st.sort===c?` aria-sort="${st.dir<0?'descending':'ascending'}"`:'';
  const lab={casa:'em casa',fora:'fora',geral:'no total'}[st.v];
- document.getElementById('t').innerHTML=`<thead><tr><th rowspan="2"${sa('n')}><button data-s="n">Time</button></th><th rowspan="2"${sa('j')}><button data-s="j">J</button></th><th colspan="3" class="grp">Feitos por jogo</th><th colspan="3" class="grp s">Sofridos por jogo</th></tr><tr>${COLS.map(c=>`<th${sa(c.k)}><button data-s="${c.k}">${c.n}</button></th>`).join('')}</tr></thead><tbody>${
- rs.map(r=>`<tr><td class="t"><span>${rank.get(r.n)}</span>${esc(r.n)}</td><td class="d">${r.j}</td>${COLS.map(c=>`<td class="c ${c.g}${r[c.k]===best[c.k]?' top':''}"><i style="width:${(70*r[c.k]/mx[c.k]).toFixed(1)}%"></i><em>${f1(r[c.k])}</em></td>`).join('')}</tr>`).join('')||'<tr><td colspan="8">Nenhum time encontrado.</td></tr>'}</tbody>`;
+ document.getElementById('t').innerHTML=`<thead><tr><th rowspan="2"${sa('n')}><button data-s="n">Time</button></th><th rowspan="2"${sa('j')}><button data-s="j">J</button></th><th colspan="4" class="grp">Feitos por jogo</th><th colspan="4" class="grp s">Sofridos por jogo</th></tr><tr>${COLS.map(c=>`<th${sa(c.k)}><button data-s="${c.k}">${c.n}</button></th>`).join('')}</tr></thead><tbody>${
+ rs.map(r=>`<tr><td class="t"><span>${rank.get(r.n)}</span>${esc(r.n)}</td><td class="d">${r.j}</td>${COLS.map(c=>`<td class="c ${c.g}${r[c.k]===best[c.k]?' top':''}"><i style="width:${(70*r[c.k]/mx[c.k]).toFixed(1)}%"></i><em>${f1(r[c.k])}</em></td>`).join('')}</tr>`).join('')||'<tr><td colspan="10">Nenhum time encontrado.</td></tr>'}</tbody>`;
  document.getElementById('note').textContent=`Jogos ${lab}. Destaque: maior valor feito e menor valor sofrido de cada coluna. Fonte: ${L[st.lg].fonte}, dados até ${dt(L[st.lg].ate)}.`;
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.v));
 }
@@ -193,7 +194,7 @@ function duelInit(){
 function duel(){
  const T=L[st.lg].times,h=document.getElementById('ha').value,a=document.getElementById('aw').value;
  const H=agg(T[h],'casa'),A=agg(T[a],'fora'),c=lgAvg(st.lg,'casa'),f=lgAvg(st.lg,'fora');
- const R=[['fin','Finalizações feitas'],['chg','Chutes a gol feitos'],['fin_s','Finalizações sofridas'],['chg_s','Chutes a gol sofridos'],['gols','Gols feitos'],['gols_s','Gols sofridos']];
+ const R=[['fin','Finalizações feitas'],['chg','Chutes a gol feitos'],['fin_s','Finalizações sofridas'],['chg_s','Chutes a gol sofridos'],['esc','Escanteios a favor'],['esc_s','Escanteios contra'],['gols','Gols feitos'],['gols_s','Gols sofridos']];
  const side=(cls,v,m)=>`<div class="side ${cls}"><span class="num">${f1(v)}</span><span class="bar" style="width:${(100*v/m*.75).toFixed(1)}%"></span></div>`;
  document.getElementById('cmp').innerHTML=`<div class="hd"><div>${esc(h)} <small style="font-weight:400;color:var(--mut)">em casa</small></div><div></div><div>${esc(a)} <small style="font-weight:400;color:var(--mut)">fora</small></div></div>`+
  R.map(([k,n])=>{const m=Math.max(H[k],A[k])||1;return `<div class="cr">${side('l',H[k],m)}<div class="lab">${n}<br>por jogo</div>${side('r',A[k],m)}</div>`}).join('');
@@ -202,7 +203,9 @@ function duel(){
  document.getElementById('est').innerHTML=`<h3>Expectativa para o jogo</h3><div class="g">
  <div><div class="big">${f1(eh('fin'))} <small>x</small> ${f1(ea('fin'))}</div><small>Finalizações (${esc(h)} x ${esc(a)})</small></div>
  <div><div class="big">${f1(eh('chg'))} <small>x</small> ${f1(ea('chg'))}</div><small>Chutes a gol</small></div>
- <div><div class="big">${f1(eh('fin')+ea('fin'))}</div><small>Finalizações no jogo (total)</small></div></div>
+ <div><div class="big">${f1(eh('esc'))} <small>x</small> ${f1(ea('esc'))}</div><small>Escanteios</small></div>
+ <div><div class="big">${f1(eh('fin')+ea('fin'))}</div><small>Finalizações no jogo (total)</small></div>
+ <div><div class="big">${f1(eh('esc')+ea('esc'))}</div><small>Escanteios no jogo (total)</small></div></div>
  <p class="note">Ataque de cada time ajustado pela defesa do adversário em relação à média da liga (mandante em casa, visitante fora). É uma referência estatística, não uma previsão garantida.</p>`;
 }
 function all(){tabs();kpis();table();duelInit();

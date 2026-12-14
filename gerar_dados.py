@@ -1,4 +1,4 @@
-"""Baixa os jogos de cada liga e calcula médias de finalizações e chutes a gol
+"""Baixa os jogos de cada liga e calcula médias de finalizações, chutes a gol e escanteios
 (feitos e sofridos, em casa e fora) por time. Gera data.json."""
 import csv, io, json, urllib.request, datetime
 from concurrent.futures import ThreadPoolExecutor
@@ -21,12 +21,12 @@ EURO = {
 }
 
 def empty():
-    return {"j": 0, "fin": 0, "chg": 0, "gols": 0, "fin_s": 0, "chg_s": 0, "gols_s": 0}
+    return {"j": 0, "fin": 0, "chg": 0, "gols": 0, "esc": 0, "fin_s": 0, "chg_s": 0, "gols_s": 0, "esc_s": 0}
 
-def add(team_stats, team, venue, fin, chg, g, fin_s, chg_s, g_s):
+def add(team_stats, team, venue, fin, chg, g, esc, fin_s, chg_s, g_s, esc_s):
     t = team_stats.setdefault(team, {"casa": empty(), "fora": empty()})[venue]
-    t["j"] += 1; t["fin"] += fin; t["chg"] += chg; t["gols"] += g
-    t["fin_s"] += fin_s; t["chg_s"] += chg_s; t["gols_s"] += g_s
+    t["j"] += 1; t["fin"] += fin; t["chg"] += chg; t["gols"] += g; t["esc"] += esc
+    t["fin_s"] += fin_s; t["chg_s"] += chg_s; t["gols_s"] += g_s; t["esc_s"] += esc_s
 
 def euro(code):
     txt = get(f"https://www.football-data.co.uk/mmz4281/2627/{code}.csv").decode("utf-8-sig", "replace")
@@ -35,10 +35,11 @@ def euro(code):
         try:
             hs, as_, hst, ast = int(r["HS"]), int(r["AS"]), int(r["HST"]), int(r["AST"])
             hg, ag = int(r["FTHG"]), int(r["FTAG"])
+            hc, ac = int(r["HC"]), int(r["AC"])
         except (ValueError, KeyError, TypeError):
             continue
-        add(stats, r["HomeTeam"], "casa", hs, hst, hg, as_, ast, ag)
-        add(stats, r["AwayTeam"], "fora", as_, ast, ag, hs, hst, hg)
+        add(stats, r["HomeTeam"], "casa", hs, hst, hg, hc, as_, ast, ag, ac)
+        add(stats, r["AwayTeam"], "fora", as_, ast, ag, ac, hs, hst, hg, hc)
         d = datetime.datetime.strptime(r["Date"], "%d/%m/%Y").date().isoformat()
         last = max(last, d)
     return stats, last
@@ -63,7 +64,8 @@ def brasil():
             s = {x["name"]: x["displayValue"] for x in t["statistics"]}
             out[t["homeAway"]] = (t["team"]["displayName"], int(float(s.get("totalShots") or 0)),
                                   int(float(s.get("shotsOnTarget") or 0)), score.get(t["team"]["id"], 0),
-                                  s.get("totalShots") not in (None, ""))
+                                  s.get("totalShots") not in (None, ""),
+                                  int(float(s.get("wonCorners") or 0)))
         return out, comp["date"][:10]
     with ThreadPoolExecutor(8) as ex:
         results = list(ex.map(match, ids))
@@ -74,8 +76,8 @@ def brasil():
         h, a = m["home"], m["away"]
         if h[1] == 0 and a[1] == 0:
             continue  # jogo sem estatísticas
-        add(stats, h[0], "casa", h[1], h[2], h[3], a[1], a[2], a[3])
-        add(stats, a[0], "fora", a[1], a[2], a[3], h[1], h[2], h[3])
+        add(stats, h[0], "casa", h[1], h[2], h[3], h[5], a[1], a[2], a[3], a[5])
+        add(stats, a[0], "fora", a[1], a[2], a[3], a[5], h[1], h[2], h[3], h[5])
         last = max(last, d)
     return stats, last
 

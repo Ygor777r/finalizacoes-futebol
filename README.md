@@ -1,6 +1,6 @@
 # Finalizações por time
 
-Site com as médias por jogo de **finalizações**, **chutes a gol** e **gols** de cada time, feitos e sofridos, separadas por jogos **em casa** e **fora**.
+Site com as médias por jogo de **finalizações**, **chutes a gol**, **escanteios** e **gols** de cada time, feitos e sofridos, separadas por jogos **em casa** e **fora**.
 
 **Site:** https://ygor777r.github.io/finalizacoes-futebol/
 
