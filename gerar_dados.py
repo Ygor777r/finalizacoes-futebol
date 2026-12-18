@@ -11,12 +11,14 @@ def get(url):
 
 EURO = {
     "premier": ("Premier League 2026/27", "E0"),
+    "championship": ("Championship (Inglaterra 2ª divisão) 2026/27", "E1"),
     "laliga": ("La Liga 2026/27", "SP1"),
     "seriea": ("Serie A (Itália) 2026/27", "I1"),
     "bundesliga": ("Bundesliga 2026/27", "D1"),
     "ligue1": ("Ligue 1 2026/27", "F1"),
     "portugal": ("Liga Portugal 2026/27", "P1"),
     "holanda": ("Eredivisie (Holanda) 2026/27", "N1"),
+    "belgica": ("Pro League (Bélgica) 2026/27", "B1"),
     "turquia": ("Süper Lig (Turquia) 2026/27", "T1"),
 }
 

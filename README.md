@@ -7,7 +7,7 @@ Site com as médias por jogo de **finalizações**, **chutes a gol**, **escantei
 ## Ligas
 
 - Brasileirão Série A (dados da ESPN)
-- Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, Eredivisie e Süper Lig (dados do [football-data.co.uk](https://www.football-data.co.uk/))
+- Premier League, Championship (2ª divisão inglesa), La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, Eredivisie, Pro League (Bélgica) e Süper Lig (dados do [football-data.co.uk](https://www.football-data.co.uk/))
 
 ## Como funciona
 
