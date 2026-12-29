@@ -10,16 +10,16 @@ def get(url):
         return r.read()
 
 EURO = {
-    "premier": ("Premier League 2026/27", "E0"),
-    "championship": ("Championship (Inglaterra 2ª divisão) 2026/27", "E1"),
-    "laliga": ("La Liga 2026/27", "SP1"),
-    "seriea": ("Serie A (Itália) 2026/27", "I1"),
-    "bundesliga": ("Bundesliga 2026/27", "D1"),
-    "ligue1": ("Ligue 1 2026/27", "F1"),
-    "portugal": ("Liga Portugal 2026/27", "P1"),
-    "holanda": ("Eredivisie (Holanda) 2026/27", "N1"),
-    "belgica": ("Pro League (Bélgica) 2026/27", "B1"),
-    "turquia": ("Süper Lig (Turquia) 2026/27", "T1"),
+    "premier": ("Premier League", "E0"),
+    "championship": ("Championship (Inglaterra 2ª divisão)", "E1"),
+    "laliga": ("La Liga", "SP1"),
+    "seriea": ("Serie A (Itália)", "I1"),
+    "bundesliga": ("Bundesliga", "D1"),
+    "ligue1": ("Ligue 1", "F1"),
+    "portugal": ("Liga Portugal", "P1"),
+    "holanda": ("Eredivisie (Holanda)", "N1"),
+    "belgica": ("Pro League (Bélgica)", "B1"),
+    "turquia": ("Süper Lig (Turquia)", "T1"),
 }
 
 def empty():
@@ -30,8 +30,18 @@ def add(team_stats, team, venue, fin, chg, g, esc, fin_s, chg_s, g_s, esc_s):
     t["j"] += 1; t["fin"] += fin; t["chg"] += chg; t["gols"] += g; t["esc"] += esc
     t["fin_s"] += fin_s; t["chg_s"] += chg_s; t["gols_s"] += g_s; t["esc_s"] += esc_s
 
+def temporada(hoje=None):
+    """Temporada europeia em curso (vira em julho): ("2627", "2026/27")."""
+    hoje = hoje or datetime.date.today()
+    a = hoje.year if hoje.month >= 7 else hoje.year - 1
+    return f"{a % 100:02d}{(a + 1) % 100:02d}", f"{a}/{(a + 1) % 100:02d}"
+
+def completa(times):
+    """Só vale trocar de temporada quando todo time já jogou em casa e fora."""
+    return len(times) >= 16 and all(t["casa"]["j"] and t["fora"]["j"] for t in times.values())
+
 def euro(code):
-    txt = get(f"https://www.football-data.co.uk/mmz4281/2627/{code}.csv").decode("utf-8-sig", "replace")
+    txt = get(f"https://www.football-data.co.uk/mmz4281/{temporada()[0]}/{code}.csv").decode("utf-8-sig", "replace")
     stats, last = {}, ""
     for r in csv.DictReader(io.StringIO(txt)):
         try:
@@ -49,7 +59,8 @@ def euro(code):
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/bra.1"
 
 def brasil():
-    cal = json.loads(get(f"{ESPN}/scoreboard"))["leagues"][0]["calendar"]
+    liga = json.loads(get(f"{ESPN}/scoreboard"))["leagues"][0]
+    cal, ano = liga["calendar"], liga["season"]["year"]
     days = sorted({c[:10].replace("-", "") for c in cal})
     def day_events(d):
         js = json.loads(get(f"{ESPN}/scoreboard?dates={d}"))
@@ -81,17 +92,46 @@ def brasil():
         add(stats, h[0], "casa", h[1], h[2], h[3], h[5], a[1], a[2], a[3], a[5])
         add(stats, a[0], "fora", a[1], a[2], a[3], a[5], h[1], h[2], h[3], h[5])
         last = max(last, d)
-    return stats, last
+    return stats, last, ano
 
 def main():
-    leagues = {}
-    s, last = brasil()
-    leagues["brasileirao"] = {"nome": "Brasileirão Série A 2026", "fonte": "ESPN", "ate": last, "times": s}
-    print("brasileirao", len(s), last)
-    for key, (nome, code) in EURO.items():
+    try:
+        with open("data.json", encoding="utf-8") as f:
+            antigas = json.load(f)["ligas"]
+    except (OSError, ValueError, KeyError):
+        antigas = {}
+    leagues, falhas = {}, 0
+
+    def liga(key, baixar):
+        """Usa os dados novos; se falhar ou a temporada mal começou, mantém os anteriores."""
+        nonlocal falhas
+        try:
+            nova = baixar()
+            if completa(nova["times"]):
+                leagues[key] = nova
+                print(key, nova["nome"], len(nova["times"]), nova["ate"])
+                return
+            motivo = "temporada ainda sem jogos suficientes"
+        except Exception as e:
+            falhas += 1
+            motivo = f"erro: {e}"
+        print(f"::warning::{key}: {motivo}; mantendo dados anteriores")
+        if key in antigas:
+            leagues[key] = antigas[key]
+
+    def br():
+        s, last, ano = brasil()
+        return {"nome": f"Brasileirão Série A {ano}", "fonte": "ESPN", "ate": last, "times": s}
+
+    def eu(nome, code):
         s, last = euro(code)
-        leagues[key] = {"nome": nome, "fonte": "football-data.co.uk", "ate": last, "times": s}
-        print(key, len(s), last)
+        return {"nome": f"{nome} {temporada()[1]}", "fonte": "football-data.co.uk", "ate": last, "times": s}
+
+    liga("brasileirao", br)
+    for key, (nome, code) in EURO.items():
+        liga(key, lambda: eu(nome, code))
+    if falhas == len(EURO) + 1:
+        raise SystemExit("Nenhuma liga pôde ser baixada.")
     out = {"gerado": datetime.date.today().isoformat(), "ligas": leagues}
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
